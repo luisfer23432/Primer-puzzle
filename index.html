@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -62,16 +63,30 @@
 
     <main>
         <div id="message">...</div>
-        <div id="status">UTC</div>
+        <div id="status">UTC --:--:--</div>
         <div id="error"></div>
     </main>
+
 <script>
 const HOUR = 60 * 60 * 1000;
 const TOTAL_MESSAGES = 30;
+
 const messageElement = document.getElementById("message");
+const clockElement = document.getElementById("status");
+const errorElement = document.getElementById("error");
 
 let messages = [];
 let lastMessageIndex = -1;
+
+function updateClock() {
+    const now = new Date();
+
+    const hours = String(now.getUTCHours()).padStart(2, "0");
+    const minutes = String(now.getUTCMinutes()).padStart(2, "0");
+    const seconds = String(now.getUTCSeconds()).padStart(2, "0");
+
+    clockElement.textContent = `UTC ${hours}:${minutes}:${seconds}`;
+}
 
 async function loadMessages() {
     try {
@@ -80,7 +95,7 @@ async function loadMessages() {
         });
 
         if (!response.ok) {
-            throw new Error("Could not load messages.");
+            throw new Error("Could not load messages.json");
         }
 
         const data = await response.json();
@@ -94,7 +109,7 @@ async function loadMessages() {
 
     } catch (error) {
         console.error(error);
-        messageElement.textContent = "";
+        errorElement.textContent = "Unable to load messages.";
     }
 }
 
@@ -110,15 +125,29 @@ function updateMessage() {
     }
 }
 
-setInterval(updateMessage, 1000);
+function updateDisplay() {
+    updateClock();
+    updateMessage();
+}
 
+// Actualización constante del reloj y comprobación del mensaje.
+setInterval(updateDisplay, 250);
+
+// Corrección inmediata al regresar a la pestaña.
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) updateMessage();
+    if (!document.hidden) {
+        updateDisplay();
+    }
 });
 
-window.addEventListener("focus", updateMessage);
+// Corrección al recuperar el enfoque de la ventana.
+window.addEventListener("focus", updateDisplay);
 
+// Primera actualización y carga de mensajes.
+updateDisplay();
 loadMessages();
+
 </script>
+
 </body>
 </html>
