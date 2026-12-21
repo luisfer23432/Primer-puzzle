@@ -65,130 +65,60 @@
         <div id="status">UTC</div>
         <div id="error"></div>
     </main>
+<script>
+const HOUR = 60 * 60 * 1000;
+const TOTAL_MESSAGES = 30;
+const messageElement = document.getElementById("message");
 
-    <script>
+let messages = [];
+let lastMessageIndex = -1;
 
-        const TOTAL_MESSAGES = 30;
-        const HOUR_MS = 60 * 60 * 1000;
+async function loadMessages() {
+    try {
+        const response = await fetch("./messages.json", {
+            cache: "no-store"
+        });
 
-        let messages = [];
-        let currentIndex = -1;
-
-        const messageElement =
-            document.getElementById("message");
-
-        const statusElement =
-            document.getElementById("status");
-
-        const errorElement =
-            document.getElementById("error");
-
-
-        async function loadMessages() {
-
-            try {
-
-                const response = await fetch(
-                    "./messages.json",
-                    { cache: "no-store" }
-                );
-
-                if (!response.ok) {
-                    throw new Error("No se pudo cargar el archivo.");
-                }
-
-                const data = await response.json();
-
-                if (
-                    !Array.isArray(data) ||
-                    data.length !== TOTAL_MESSAGES ||
-                    !data.every(item => typeof item === "string")
-                ) {
-                    throw new Error(
-                        "El archivo debe contener exactamente 30 mensajes."
-                    );
-                }
-
-                messages = data;
-                errorElement.textContent = "";
-
-                updateMessage();
-
-            } catch (error) {
-
-                errorElement.textContent =
-                    "ERROR: " + error.message;
-
-                messageElement.textContent = "...";
-
-            }
-
+        if (!response.ok) {
+            throw new Error("Could not load messages.");
         }
 
+        const data = await response.json();
 
-        function getMessageIndex() {
-
-            const utcHour = Math.floor(
-                Date.now() / HOUR_MS
-            );
-
-            return ((utcHour % TOTAL_MESSAGES) +
-                TOTAL_MESSAGES) % TOTAL_MESSAGES;
-
+        if (!Array.isArray(data) || data.length !== TOTAL_MESSAGES) {
+            throw new Error("The file must contain exactly 30 messages.");
         }
 
+        messages = data;
+        updateMessage();
 
-        function updateMessage() {
+    } catch (error) {
+        console.error(error);
+        messageElement.textContent = "";
+    }
+}
 
-            if (messages.length !== TOTAL_MESSAGES) return;
+function updateMessage() {
+    if (messages.length !== TOTAL_MESSAGES) return;
 
-            const index = getMessageIndex();
+    const currentHour = Math.floor(Date.now() / HOUR);
+    const messageIndex = currentHour % TOTAL_MESSAGES;
 
-            if (index === currentIndex) return;
+    if (messageIndex !== lastMessageIndex) {
+        messageElement.textContent = messages[messageIndex];
+        lastMessageIndex = messageIndex;
+    }
+}
 
-            currentIndex = index;
+setInterval(updateMessage, 1000);
 
-            messageElement.classList.add("fade");
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) updateMessage();
+});
 
-            setTimeout(() => {
+window.addEventListener("focus", updateMessage);
 
-                messageElement.textContent =
-                    messages[currentIndex];
-
-                messageElement.classList.remove("fade");
-
-            }, 500);
-
-            statusElement.textContent =
-                "UTC · " +
-                new Date().toISOString().slice(11, 16);
-
-        }
-
-
-        function scheduleNextHour() {
-
-            const now = Date.now();
-
-            const nextHour =
-                Math.floor(now / HOUR_MS) * HOUR_MS
-                + HOUR_MS;
-
-            setTimeout(() => {
-
-                updateMessage();
-                scheduleNextHour();
-
-            }, nextHour - now + 50);
-
-        }
-
-
-        loadMessages();
-
-        scheduleNextHour();
-
-    </script>
-
+loadMessages();
+</script>
 </body>
 </html>
