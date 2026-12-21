@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -34,11 +35,6 @@
             font-size: clamp(19px, 3vw, 26px);
             line-height: 1.9;
             white-space: pre-wrap;
-            transition: opacity 0.5s ease;
-        }
-
-        #message.fade {
-            opacity: 0;
         }
 
         #status {
@@ -55,7 +51,6 @@
             font-size: 12px;
             margin-top: 30px;
         }
-
     </style>
 </head>
 
@@ -68,9 +63,7 @@
     </main>
 
 <script>
-const HOUR = 60 * 60 * 1000;
 const TOTAL_MESSAGES = 30;
-
 const messageElement = document.getElementById("message");
 const clockElement = document.getElementById("status");
 const errorElement = document.getElementById("error");
@@ -116,8 +109,11 @@ async function loadMessages() {
 function updateMessage() {
     if (messages.length !== TOTAL_MESSAGES) return;
 
-    const currentHour = Math.floor(Date.now() / HOUR);
-    const messageIndex = currentHour % TOTAL_MESSAGES;
+    const now = new Date();
+
+    const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+
+    const messageIndex = Math.floor(minutes / 2) % TOTAL_MESSAGES;
 
     if (messageIndex !== lastMessageIndex) {
         messageElement.textContent = messages[messageIndex];
@@ -130,20 +126,14 @@ function updateDisplay() {
     updateMessage();
 }
 
-// Actualización constante del reloj y comprobación del mensaje.
 setInterval(updateDisplay, 250);
 
-// Corrección inmediata al regresar a la pestaña.
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-        updateDisplay();
-    }
+    if (!document.hidden) updateDisplay();
 });
 
-// Corrección al recuperar el enfoque de la ventana.
 window.addEventListener("focus", updateDisplay);
 
-// Primera actualización y carga de mensajes.
 updateDisplay();
 loadMessages();
 
