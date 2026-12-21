@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #101010;
+            color: #d5d5d5;
+            font-family: Georgia, serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        main {
+            width: 100%;
+            max-width: 760px;
+            text-align: center;
+        }
+
+        #message {
+            font-size: clamp(19px, 3vw, 26px);
+            line-height: 1.9;
+            white-space: pre-wrap;
+            transition: opacity 0.5s ease;
+        }
+
+        #message.fade {
+            opacity: 0;
+        }
+
+        #status {
+            margin-top: 55px;
+            font-family: monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #555;
+        }
+
+        #error {
+            color: #a66;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 30px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <main>
+        <div id="message">...</div>
+        <div id="status">UTC</div>
+        <div id="error"></div>
+    </main>
+
+    <script>
+
+        const TOTAL_MESSAGES = 30;
+        const HOUR_MS = 60 * 60 * 1000;
+
+        let messages = [];
+        let currentIndex = -1;
+
+        const messageElement =
+            document.getElementById("message");
+
+        const statusElement =
+            document.getElementById("status");
+
+        const errorElement =
+            document.getElementById("error");
+
+
+        async function loadMessages() {
+
+            try {
+
+                const response = await fetch(
+                    "./messages.json",
+                    { cache: "no-store" }
+                );
+
+                if (!response.ok) {
+                    throw new Error("No se pudo cargar el archivo.");
+                }
+
+                const data = await response.json();
+
+                if (
+                    !Array.isArray(data) ||
+                    data.length !== TOTAL_MESSAGES ||
+                    !data.every(item => typeof item === "string")
+                ) {
+                    throw new Error(
+                        "El archivo debe contener exactamente 30 mensajes."
+                    );
+                }
+
+                messages = data;
+                errorElement.textContent = "";
+
+                updateMessage();
+
+            } catch (error) {
+
+                errorElement.textContent =
+                    "ERROR: " + error.message;
+
+                messageElement.textContent = "...";
+
+            }
+
+        }
+
+
+        function getMessageIndex() {
+
+            const utcHour = Math.floor(
+                Date.now() / HOUR_MS
+            );
+
+            return ((utcHour % TOTAL_MESSAGES) +
+                TOTAL_MESSAGES) % TOTAL_MESSAGES;
+
+        }
+
+
+        function updateMessage() {
+
+            if (messages.length !== TOTAL_MESSAGES) return;
+
+            const index = getMessageIndex();
+
+            if (index === currentIndex) return;
+
+            currentIndex = index;
+
+            messageElement.classList.add("fade");
+
+            setTimeout(() => {
+
+                messageElement.textContent =
+                    messages[currentIndex];
+
+                messageElement.classList.remove("fade");
+
+            }, 500);
+
+            statusElement.textContent =
+                "UTC · " +
+                new Date().toISOString().slice(11, 16);
+
+        }
+
+
+        function scheduleNextHour() {
+
+            const now = Date.now();
+
+            const nextHour =
+                Math.floor(now / HOUR_MS) * HOUR_MS
+                + HOUR_MS;
+
+            setTimeout(() => {
+
+                updateMessage();
+                scheduleNextHour();
+
+            }, nextHour - now + 50);
+
+        }
+
+
+        loadMessages();
+
+        scheduleNextHour();
+
+    </script>
+
+</body>
+</html>
